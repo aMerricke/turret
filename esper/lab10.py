@@ -31,7 +31,7 @@ from lab8 import Stepper
 import urequests
 
 URL_POSITIONS = 'https://mml.umd.edu/enme441/positions.json'
-MY_ID = '1'
+MY_ID = 'microchips and guac'
              
 LASER_PIN = 8           # onboard LED, active LOW -- stands in for the laser
 
@@ -176,7 +176,7 @@ class Turret:
             alt_deg = math.degrees(math.atan2(dz, horiz_dist))
             
             # Move then fire
-            await self.goto(az=az_deg,alt=alt_deg)
+            await self.goto(az=az_deg, alt=alt_deg)
             await self.fire(seconds=5)
             await asyncio.sleep(1)
 

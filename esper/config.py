@@ -6,12 +6,14 @@
 # during your umd-iot device registration process
 UMD_IOT_PASSWORD = 'DSHqnjaCTgxY'
 HOME_WIFI_PASSWORD = 'Qwer1234!@'
+HOTSPOT_PASSWORD = 'plumbus908'
 
 # WiFi ssid / password pairs -- you can add more networks as 
 # separate (ssid,pass) entries in the list
 WIFI_NETWORKS = [
     ('umd-iot', UMD_IOT_PASSWORD),
     ('HWifi2024', HOME_WIFI_PASSWORD),
+    ('leaf', HOTSPOT_PASSWORD)
 ]
 
 # Change to your terpmail user name (for use with HiveMQ MQTT comms)

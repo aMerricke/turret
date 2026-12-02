@@ -1,3 +1,6 @@
+##### AS OF 2026-12-01 THIS IS THE NEWEST VERSION THAT WE NEED TO IMPROVE UPON #####
+
+
 # =============================================================================
 # ENME 441 - Lab 10: Brokered communication
 #
@@ -15,6 +18,7 @@ import asyncio
 import json
 import time
 import ssl
+import math
 
 from machine import Pin 
 from umqtt.simple import MQTTClient
@@ -24,6 +28,11 @@ import wifi
 from shifter import Shifter
 from lab8 import Stepper
 
+import urequests
+
+URL_POSITIONS = 'https://mml.umd.edu/enme441/positions.json'
+MY_ID = '1'
+             
 LASER_PIN = 8           # onboard LED, active LOW -- stands in for the laser
 
 PUBLISH_MS = 2000       # time between publish events
@@ -53,12 +62,11 @@ class Turret:
         self.laser.value(1)
         self.firing = False
 
-    async def fire(self, seconds=None):
+    async def fire(self, seconds=3):
         """Laser on for exactly `seconds`, then off."""
         try:
             self.laser_on()
-            if seconds is not None:
-                await asyncio.sleep(seconds)
+            await asyncio.sleep(seconds)
         finally:
                 self.laser_off()
 
@@ -70,26 +78,22 @@ class Turret:
             az = self.az.angle
         if alt is None:
             alt = self.alt.angle
-        Stepper.go_together((self.az, az), (self.alt, alt))
+        await Stepper.go_together((self.az, az), (self.alt, alt))
 
     async def jog(self, axis, deg):
         """Relative move, degrees."""
         if axis == "az":
-            Stepper.move_together((self.az, deg))
+            await Stepper.move_together((self.az, deg))
         elif axis == "alt":
-            Stepper.move_together((self.alt, deg))
+            await Stepper.move_together((self.alt, deg))
 
-    # Note: It seems awful and disgusting that we are converting to degrees and
-    # then back to steps internally to do this, but hopefully it doesn't cause
-    # any actual precision errors - Merrick S. 2026-11-12
     async def step(self, axis, steps):
         """Relative move, raw half-steps."""
         deg = steps * 360 / Stepper.STEPS_PER_REV
         if axis == "az":
-            Stepper.move_together((self.az, deg))
+            await Stepper.move_together((self.az, deg))
         elif axis == "alt":
-            Stepper.move_together((self.alt, deg))
-
+            await Stepper.move_together((self.alt, deg))
 
     def zero(self, axis=None):
         """Current position becomes 0 deg, for one axis or both."""
@@ -122,6 +126,60 @@ class Turret:
             'last_message_received': self.message
         }
 
+    # --- autonomous targeting sequence ---------------------------------------
+
+    async def auto(self, turret_id=MY_ID, url=URL_POSITIONS):
+        """Get positions, aim at each globe in sequence, fire"""
+
+        try:
+            response = urequests.get(url)
+            data = response.json()
+            response.close()
+        except Exception as e:
+            print('Failed to get positions:', e)
+            return
+        
+        # Compute cartesian coordinates
+        my_turret = data['turrets'][turret_id]
+
+        radius_turret = my_turret['r']
+        theta_turret = my_turret['theta'] # our turrets angle from 0
+
+        x_turret = radius_turret * math.cos(theta_turret)
+        y_turret = radius_turret * math.sin(theta_turret)
+        z_turret = my_turret.get('z', 0.0) #get z else its 0
+        
+        # Point turret toward circle's center
+        heading = theta_turret + math.pi
+        
+        globes = data['globes']
+        for globe in globes:
+            radius_globe = globe['r']
+            theta_globe = globe['theta']
+            z_globe = globe['z']
+            
+            x_globe = radius_globe*math.cos(theta_globe)
+            y_globe = radius_globe*math.sin(theta_globe)
+            
+            # Relative positions of globes from our turret
+            dx = x_globe - x_turret 
+            dy = y_globe - y_turret
+            dz = z_globe - z_turret
+            
+            # Relative azimuth in degrees
+            world_az = math.atan2(dy,dx)
+            rel_az = (world_az - heading + math.pi) % (2 * math.pi) - math.pi
+            az_deg = math.degrees(rel_az)
+            
+            # Altitude in degrees
+            horiz_dist = math.sqrt(dx**2 + dy**2)
+            alt_deg = math.degrees(math.atan2(dz, horiz_dist))
+            
+            # Move then fire
+            await self.goto(az=az_deg,alt=alt_deg)
+            await self.fire(seconds=5)
+            await asyncio.sleep(1)
+
 
 class Comms:
     """HiveMQ <-> Turret."""
@@ -143,8 +201,9 @@ class Comms:
             'ZERO': lambda d: self.turret.zero(d.get('axis')),
             'STOP': lambda d: self.turret.stop(),
             'STATUS': lambda d: self.turret.notify(),
+            'AUTO': lambda d: asyncio.create_task(self.turret.auto())
         }
-
+        
     # --- connection ----------------------------------------------------------
 
     def connect(self):
@@ -171,7 +230,6 @@ class Comms:
         # Publish online status
         self.client.publish(config.TOPIC_STATUS, b'online', retain=True)
    
-   
     # --- incoming ------------------------------------------------------------
 
     def _on_message(self, topic, msg):
@@ -192,7 +250,7 @@ class Comms:
         """Poll the broker forever."""
         while True:
             try:
-                if self.client: #is server running 
+                if self.client: # is server running 
                     self.client.check_msg() 
             except Exception as e:
                 print('RX error:', e)
@@ -207,7 +265,6 @@ class Comms:
         state = self.turret.telemetry()
         payload = json.dumps(state)
         self.client.publish(config.TOPIC_SENSOR, payload.encode('utf-8'))
-        # print(f'Published: {payload}')
 
     async def _tx_loop(self):
         """Publish telemetry every PUBLISH_MS forever."""

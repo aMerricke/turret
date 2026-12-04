@@ -45,6 +45,43 @@ htmlcov/
 .cache
 nosetests.xml
 coverage.xml
+
+# Temporary and backup files
+*.000
+*.bak
+*.bck
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-backups/
+*-cache*
+*-bak
+*-bak*
+*~
+~*
+_autosave-*
+\#auto_saved_files\#
+*.tmp
+*-save.pro
+*-save.kicad_pcb
+fp-info-cache
+~*.lck
+
+# Local project settings & history (KiCad 6.0 - 9.0+)
+*.kicad_prl
+.history/
+
+# Netlist & Autorouter files
+*.net
+*.dsn
+*.ses
+
+# Exported BOMs (uncomment if you do NOT want to track them)
+# *.xml
+# *.csv
+
+# Fabrication outputs (uncomment if generated via CI/CD)
+# gerbers/
+# *.zip
 *.cover
 *.py.cover
 *.lcov
@@ -222,3 +259,41 @@ __marimo__/
 # Videos
 *.mp4
 *.MOV
+
+# Temporary and backup files
+*.000
+*.bak
+*.bck
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-backups/
+*-cache*
+*-bak
+*-bak*
+*~
+~*
+_autosave-*
+\#auto_saved_files\#
+*.tmp
+*-save.pro
+*-save.kicad_pcb
+fp-info-cache
+~*.lck
+
+# Local project settings & history (KiCad 6.0 - 9.0+)
+*.kicad_prl
+.history/
+
+# Netlist & Autorouter files
+*.net
+*.dsn
+*.ses
+
+# Exported BOMs (uncomment if you do NOT want to track them)
+# *.xml
+# *.csv
+
+# Fabrication outputs (uncomment if generated via CI/CD)
+# gerbers/
+# *.zip
+

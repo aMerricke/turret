@@ -30,7 +30,7 @@ import urequests
 URL_POSITIONS = 'https://mml.umd.edu/enme441/positions.json'
 MY_ID = 'microchips and guac'
              
-LASER_PIN = 8           # onboard LED, active LOW -- stands in for the laser
+LASER_PIN = 4            # onboard LED, active LOW -- stands in for the laser
 
 PUBLISH_MS = 2000       # time between publish events
 

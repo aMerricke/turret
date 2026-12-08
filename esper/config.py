@@ -12,8 +12,8 @@ HOTSPOT_PASSWORD = 'plumbus908'
 # separate (ssid,pass) entries in the list
 WIFI_NETWORKS = [
     ('umd-iot', UMD_IOT_PASSWORD),
-    ('HWifi2024', HOME_WIFI_PASSWORD),
-    ('leaf', HOTSPOT_PASSWORD)
+    ('leaf', HOTSPOT_PASSWORD),
+    ('HWifi2024', HOME_WIFI_PASSWORD)
 ]
 
 # Change to your terpmail user name (for use with HiveMQ MQTT comms)

@@ -1,6 +1,3 @@
-##### AS OF 2026-12-01 THIS IS THE NEWEST VERSION THAT WE NEED TO IMPROVE UPON #####
-
-
 # =============================================================================
 # ENME 441 - Lab 10: Brokered communication
 #
@@ -286,7 +283,7 @@ async def main():
     wifi.connect()
 
     Stepper.reset()
-    s = Shifter(data=5, latch=6, clock=7)
+    s = Shifter(data=0, latch=3, clock=1)
     az = Stepper(s)             # bits 0-3
     alt = Stepper(s)            # bits 4-7
     az.zero()

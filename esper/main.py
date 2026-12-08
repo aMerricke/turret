@@ -22,12 +22,17 @@ STOP then ctrl-D for a soft reboot without losing serial connection.
 import time
 import config
 import wifi
+import asyncio
+import turret
+from stepper import Stepper
 
 for _ in range(3):
     print('.', end='')
     time.sleep(0.2)
 print('ESP32 C3 SuperMini booted up\n')
 
-wifi.connect()
-
-# import i2c_scanner
+try:
+    asyncio.run(turret.main())
+finally:
+    Stepper.stop()
+    asyncio.new_event_loop()

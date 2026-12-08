@@ -23,7 +23,7 @@ from umqtt.simple import MQTTClient
 import config
 import wifi
 from shifter import Shifter
-from lab8 import Stepper
+from stepper import Stepper
 
 import urequests
 

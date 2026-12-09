@@ -11,8 +11,8 @@ HOTSPOT_PASSWORD = 'plumbus908'
 # WiFi ssid / password pairs -- you can add more networks as 
 # separate (ssid,pass) entries in the list
 WIFI_NETWORKS = [
-    ('umd-iot', UMD_IOT_PASSWORD),
     ('leaf', HOTSPOT_PASSWORD),
+    ('umd-iot', UMD_IOT_PASSWORD),
     ('HWifi2024', HOME_WIFI_PASSWORD)
 ]
 

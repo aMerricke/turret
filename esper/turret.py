@@ -41,7 +41,7 @@ class Turret:
         self.az = az
         self.alt = alt
         self.laser = Pin(laser_pin, Pin.OUT)
-        self.laser.value(1)             # active LOW: start off
+        self.laser.value(0)
 
         self.firing = False
         self.message = ''
@@ -52,18 +52,22 @@ class Turret:
     # --- laser ---------------------------------------------------------------
 
     def laser_on(self):
-        self.laser.value(0) # 0 is on
+        self.laser.value(1)
         self.firing = True
 
     def laser_off(self):
-        self.laser.value(1)
+        self.laser.value(0)
         self.firing = False
 
-    async def fire(self, seconds=3):
+    async def fire(self, seconds=5):
         """Laser on for exactly `seconds`, then off."""
         try:
-            self.laser_on()
-            await asyncio.sleep(seconds)
+            for _ in range(seconds * 10):
+                if self.firing:
+                    self.laser_off()
+                else:
+                    self.laser_on()
+                await asyncio.sleep(0.05) # (1 / (10 Hz * 2)
         finally:
                 self.laser_off()
 
@@ -127,7 +131,8 @@ class Turret:
 
     async def auto(self, turret_id=MY_ID, url=URL_POSITIONS):
         """Get positions, aim at each globe in sequence, fire"""
-
+        AZ_SIGN = 1          # set to -1 if +az turns your gimbal clockwise
+        LASER_HEIGHT = 0.0   # cm, laser height above floor
         try:
             response = urequests.get(url)
             data = response.json()
@@ -149,19 +154,21 @@ class Turret:
         # Point turret toward circle's center
         heading = theta_turret + math.pi
         
-        globes = data['globes']
-        for globe in globes:
-            radius_globe = globe['r']
-            theta_globe = globe['theta']
-            z_globe = globe['z']
+        targets = [t for k, t in data['turrets'].items() if k != turret_id]
+        targets += data['globes']
+        
+        for tgt in targets:
+            radius_tgt = tgt['r']
+            theta_tgt = tgt['theta']
+            z_tgt = tgt['z']
             
-            x_globe = radius_globe*math.cos(theta_globe)
-            y_globe = radius_globe*math.sin(theta_globe)
+            x_tgt = radius_tgt*math.cos(theta_tgt)
+            y_tgt = radius_tgt*math.sin(theta_tgt)
             
             # Relative positions of globes from our turret
-            dx = x_globe - x_turret 
-            dy = y_globe - y_turret
-            dz = z_globe - z_turret
+            dx = abs(x_tgt - x_turret) 
+            dy = abs(y_tgt - y_turret)
+            dz = abs(z_tgt - LASER_HEIGHT)
             
             # Relative azimuth in degrees
             world_az = math.atan2(dy,dx)
@@ -173,7 +180,7 @@ class Turret:
             alt_deg = math.degrees(math.atan2(dz, horiz_dist))
             
             # Move then fire
-            await self.goto(az=az_deg, alt=alt_deg)
+            await self.goto(az=az_deg,alt=alt_deg)
             await self.fire(seconds=5)
             await asyncio.sleep(1)
 

@@ -129,9 +129,8 @@ class Turret:
 
     # --- autonomous targeting sequence ---------------------------------------
 
-    async def auto(self, turret_id=MY_ID, url=URL_POSITIONS):
+    async def auto(self, turret_id=MY_ID, url=URL_POSITIONS, skip_globes=False):
         """Get positions, aim at each globe in sequence, fire"""
-
         try:
             response = urequests.get(url)
             data = response.json()
@@ -153,14 +152,51 @@ class Turret:
         # Point turret toward circle's center
         heading = theta_turret + math.pi
 
+        enemy_turrets = data['turrets']
+        for enemy_name, enemy_position in enemy_turrets.items():
+            radius_enemy_turret = enemy_position['r']
+            theta_enemy_turret = enemy_position['theta']
+            z_enemy_turret = 0
+
+            x_enemy_turret = radius_enemy_turret * math.cos(theta_enemy_turret)
+            y_enemy_turret = radius_enemy_turret * math.sin(theta_enemy_turret)
+
+            # Relative positions of globes from our turret
+            dx = x_enemy_turret - x_turret 
+            dy = y_enemy_turret - y_turret
+            dz = z_enemy_turret - z_turret
+
+            # Relative azimuth in degrees
+            world_az = math.atan2(dy,dx)
+            rel_az = (world_az - heading + math.pi) % (2 * math.pi) - math.pi
+            az_deg = math.degrees(rel_az)
+
+            # Altitude in degrees
+            horiz_dist = math.sqrt(dx**2 + dy**2)
+            alt_deg = math.degrees(math.atan2(dz, horiz_dist))
+
+            # Debug what we're shooting at.
+            print("Firing at enemy.")
+            print(f"Enemy name: {enemy_name}")
+            print(f"Enemy azimuth: {az_deg} degrees")
+            print(f"Enemy altitude: {alt_deg}")
+
+            # Move then fire
+            await self.goto(az=az_deg, alt=alt_deg)
+            await self.fire(seconds=5)
+            await asyncio.sleep(1)
+
+        if skip_globes:
+            return
+
         globes = data['globes']
         for globe in globes:
             radius_globe = globe['r']
             theta_globe = globe['theta']
-            z_globe = globe['z']
+            z_globe = ['z']
 
-            x_globe = radius_globe*math.cos(theta_globe)
-            y_globe = radius_globe*math.sin(theta_globe)
+            x_globe = radius_globe * math.cos(theta_globe)
+            y_globe = radius_globe * math.sin(theta_globe)
 
             # Relative positions of globes from our turret
             dx = x_globe - x_turret 
@@ -202,7 +238,7 @@ class Comms:
             'ZERO': lambda d: self.turret.zero(d.get('axis')),
             'STOP': lambda d: self.turret.stop(),
             'STATUS': lambda d: self.turret.notify(),
-            'AUTO': lambda d: asyncio.create_task(self.turret.auto())
+            'AUTO': lambda d: asyncio.create_task(self.turret.auto(skip_globes=d.get('skip_globes', False)))
         }
         
     # --- connection ----------------------------------------------------------

@@ -462,6 +462,7 @@
 
     <div class="auto-panel">
       <button type="button" class="btn-cmd btn-connect" id="btnAuto" onclick="sendCmd('AUTO')" aria-describedby="autoAvailability" disabled>Auto</button>
+      <button type="button" class="btn-cmd btn-connect" id="btnAutoTurretsOnly" onclick="sendCmd('AUTO', { skip_globes: true })" disabled>AUTO (turrets only)</button>
       <span id="autoAvailability">Run the automatic targeting sequence.</span>
     </div>
 

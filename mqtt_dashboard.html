@@ -3,66 +3,78 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ESP32 Dashboard</title>
+  <title>ENME 441 · Turret dashboard</title>
 
   <!-- MQTT.js from CDN — this is the only external dependency -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
   <style>
     :root {
-      --bg: #f8f7f4;
-      --surface: #ffffff;
-      --text: #2c2c2a;
-      --text-muted: #7a7870;
-      --border: #e5e3dc;
-      --accent: #1d6fb3;
-      --green: #1d9e75;
-      --red: #c94a4a;
-      --amber: #ba7517;
-      --green-bg: #e8f6f0;
-      --red-bg: #fceaea;
-      --code-bg: #f0efe8;
+      color-scheme: light;
+      --bg: #f4f0fa;
+      --surface: #fff;
+      --text: #322440;
+      --text-muted: #665773;
+      --border: #ded4e9;
+      --accent: #6436a1;
+      --green: #266449;
+      --red: #98254c;
+      --amber: #773677;
+      --green-bg: #e3f3eb;
+      --red-bg: #fce9f0;
+      --code-bg: #eee8f6;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(155deg, #e9e0f6, #f7f4fb 44%, #eee7f5);
       color: var(--text);
       line-height: 1.5;
-      padding: 2rem;
-      max-width: 900px;
-      margin: 0 auto;
+      padding: clamp(1rem, 3vw, 3rem);
+      min-height: 100vh;
     }
 
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 600;
-      margin-bottom: 0.25rem;
+    main { max-width: 1000px; margin: 0 auto; }
+    .masthead {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: linear-gradient(105deg, #2f164a 10%, #542e80 65%, #7040a3);
+      color: white;
+      padding: clamp(1.5rem, 4vw, 3rem);
+      margin-bottom: 1.25rem;
+      border-radius: 20px;
     }
-
-    .subtitle {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      margin-bottom: 2rem;
+    .masthead::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 56%;
+      z-index: -1;
+      background: repeating-radial-gradient(circle at 86% 120%, transparent 0 22px, #e8ccff40 23px 24px, transparent 25px 39px);
+      mask-image: linear-gradient(90deg, transparent, black 45%);
     }
+    h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; letter-spacing: -.055em; font-weight: 670; }
+    .subtitle { margin-top: .65rem; color: #ecdef8; font-size: .95rem; }
 
     /* ── Connection panel ── */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem 1.5rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px #42215c09;
+      padding: clamp(1.15rem, 3vw, 2rem);
       margin-bottom: 1.25rem;
     }
 
     .panel h2 {
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -.028em;
+      color: #442660;
+      padding-bottom: .7rem;
+      border-bottom: 1px solid var(--border);
       margin-bottom: 1rem;
     }
 
@@ -117,8 +129,10 @@
       transition: opacity 0.15s;
     }
 
-    button:hover { opacity: 0.85; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button:hover:enabled { filter: brightness(.92); }
+    button:focus-visible { outline: 3px solid #854cc3; outline-offset: 3px; }
+    button:disabled { background: #eee9f3; color: #71657c; cursor: not-allowed; }
+    button { font-family: inherit; min-height: 2.5rem; }
 
     .btn-connect {
       background: var(--accent);
@@ -176,11 +190,12 @@
     }
 
     .sensor-card {
-      background: var(--bg);
+      background: linear-gradient(140deg, #f7f2fd, #eee5f7);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 1rem;
-      text-align: center;
+      text-align: left;
+      overflow-wrap: anywhere;
     }
 
     .sensor-label {
@@ -200,7 +215,7 @@
     }
 
     .sensor-value.no-data {
-      font-size: 0.9rem;
+      font-size: 1.35rem;
       color: var(--text-muted);
       font-weight: 400;
     }
@@ -239,7 +254,9 @@
 
     /* ── Log ── */
     .log {
-      background: var(--code-bg);
+      min-height: 5rem;
+      overflow-wrap: anywhere;
+      background: #2d203b;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 0.75rem 1rem;
@@ -248,15 +265,15 @@
       font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
       font-size: 0.78rem;
       line-height: 1.7;
-      color: var(--text);
+      color: #f5eefb;
     }
 
-    .log .ts { color: var(--text-muted); }
-    .log .topic { color: var(--accent); }
-    .log .sys { color: var(--amber); font-style: italic; }
+    .log .ts { color: #c6b6d4; }
+    .log .topic { color: #dfc1ff; }
+    .log .sys { color: #f2d9f6; }
     .log:empty::before {
       content: 'No messages yet...';
-      color: var(--text-muted);
+      color: #c6b6d4;
       font-style: italic;
     }
 
@@ -274,28 +291,53 @@
       padding: 0.25rem 0.75rem;
     }
 
+    fieldset {
+      min-width: 0;
+      border: 1px solid #c7addf;
+      border-radius: 12px;
+      background: #f8f3fd;
+    }
+    fieldset legend { padding: 0 .5rem; font-size: .88rem; font-weight: 650; color: #5a327a; }
+    .custom-cmd input { min-width: 0; }
+    .btn-cmd:disabled { background: #eee9f3; color: #71657c; }
+    .btn-disconnect.btn-cmd:disabled { background: #f5e7ef; color: #765568; }
+
+    .course { font-size: .84rem; letter-spacing: .04em; color: #ecdef8; margin-bottom: .65rem; }
+    .last-command { display: grid; gap: .3rem; margin: 1rem 0; }
+    .last-command strong { font-size: .82rem; color: var(--text-muted); }
+    .last-command code { overflow-wrap: anywhere; }
+    .check-row, .auto-panel { display: flex; gap: .85rem; align-items: center; flex-wrap: wrap; }
+    .check-row output, #autoAvailability { font-size: .86rem; color: var(--text-muted); }
+    .auto-panel { margin: 0 0 1rem; }
+
     /* ── Responsive ── */
     @media (max-width: 600px) {
-      body { padding: 1rem; }
+      body { padding: .85rem; }
+      .sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .btn-cmd { padding-inline: .85rem; }
       .config-grid, .config-grid.three-col { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <h1>ESP32 Dashboard</h1>
-  <p class="subtitle">Real-time MQTT communication with your microcontroller</p>
+  <main>
+  <header class="masthead">
+  <p class="course">ENME 441 · Mechatronics &amp; IoT</p>
+  <h1>Turret dashboard</h1>
+  <p class="subtitle">ESP32-C3 &nbsp;·&nbsp; Turret 1</p>
+  </header>
 
   <!-- ─── Connection settings ─── -->
   <div class="panel">
     <h2>Broker connection</h2>
     <div class="config-grid">
       <div>
-        <label for="broker">Broker URL</label>
+        <label for="broker">Broker hostname</label>
         <input id="broker" type="text" placeholder="abc123.s1.eu.hivemq.cloud" value="69702dc0158e4b3ea7e406ed4c78ae13.s1.eu.hivemq.cloud">
       </div>
       <div>
-        <label for="port">WebSocket Port</label>
+        <label for="port">WebSocket port</label>
         <input id="port" type="text" value="8884">
       </div>
     </div>
@@ -310,7 +352,7 @@
         <input id="password" type="password" placeholder="password" value="enme441iot">
       </div>
       <div>
-        <label for="studentId">Terpmail Username</label>
+        <label for="studentId">Terpmail username</label>
         <input id="studentId" type="text" placeholder="" value="merrick3">
       </div>
     </div>
@@ -336,31 +378,38 @@
 
   <!-- ─── Sensor data ─── -->
   <div class="panel">
-    <h2>Sensor data</h2>
+    <h2>Live telemetry</h2>
     <div class="sensor-grid" id="sensorGrid">
       <div class="sensor-card">
-        <div class="sensor-label">sensor_1</div>
-        <div class="sensor-value no-data" id="val-sensor_1">—</div>
+        <div class="sensor-label">Azimuth</div>
+        <div class="sensor-value no-data" id="val-az_angle">—</div>
       </div>
       <div class="sensor-card">
-        <div class="sensor-label">sensor_2</div>
-        <div class="sensor-value no-data" id="val-sensor_2">—</div>
+        <div class="sensor-label">Altitude</div>
+        <div class="sensor-value no-data" id="val-alt_angle">—</div>
       </div>
       <div class="sensor-card">
-        <div class="sensor-label">Uptime (ms)</div>
-        <div class="sensor-value no-data" id="val-uptime">—</div>
+        <div class="sensor-label">Laser output</div>
+        <div class="sensor-value no-data" id="val-laser_on">—</div>
       </div>
       <div class="sensor-card">
-        <div class="sensor-label">Device status</div>
-        <div class="sensor-value no-data" id="val-status">—</div>
+        <div class="sensor-label">Motion</div>
+        <div class="sensor-value no-data" id="val-move_in_progress">—</div>
       </div>
+    </div>
+    <p class="last-command"><strong>Last message received by ESP32</strong>
+      <code id="val-last_message_received">—</code>
+    </p>
+    <div class="check-row">
+      <button class="btn-cmd btn-connect" id="btnCheck" onclick="checkDevice()" disabled>Check device</button>
+      <output id="checkResult" aria-live="polite"></output>
     </div>
   </div>
 
   <!-- ─── Controls ─── -->
 <!-- ─── Controls ─── -->
   <div class="panel">
-    <h2>Send commands</h2>
+    <h2>Manual controls</h2>
 
     <!-- 1. GOTO: Two number fields for azimuth and altitude + Go button -->
     <div class="config-grid" style="margin-bottom: 0.75rem;">
@@ -387,17 +436,19 @@
       <button class="btn-cmd btn-connect" onclick="sendCmd('JOG', { axis: 'alt', deg: 1 })" disabled>Alt +1&deg;</button>
     </div>
 
-    <!-- 3. Two Fine-Step buttons: +/- 10 half-steps -->
-    <label>Fine Step (&pm;10 half-steps)</label>
+    <!-- Single half-step controls for each axis -->
+    <label>Single Step (&pm;1 half-step)</label>
     <div class="control-row" style="margin-bottom: 1rem;">
-      <button class="btn-cmd btn-off" onclick="sendCmd('STEP', { axis: 'alt', steps: -10 })" disabled>Alt &minus;10 Steps</button>
-      <button class="btn-cmd btn-off" onclick="sendCmd('STEP', { axis: 'alt', steps: 10 })" disabled>Alt +10 Steps</button>
+      <button class="btn-cmd btn-off" onclick="sendCmd('STEP', { axis: 'az', steps: -1 })" disabled>Az &minus;1 Step</button>
+      <button class="btn-cmd btn-off" onclick="sendCmd('STEP', { axis: 'az', steps: 1 })" disabled>Az +1 Step</button>
+      <button class="btn-cmd btn-off" onclick="sendCmd('STEP', { axis: 'alt', steps: -1 })" disabled>Alt &minus;1 Step</button>
+      <button class="btn-cmd btn-off" onclick="sendCmd('STEP', { axis: 'alt', steps: 1 })" disabled>Alt +1 Step</button>
     </div>
 
-    <!-- 4. Laser & FIRE (3 seconds) buttons -->
+    <!-- 4. Laser & FIRE (5 seconds) buttons -->
     <label>Laser Controls</label>
     <div class="control-row" style="margin-bottom: 1rem;">
-      <button class="btn-cmd btn-send" onclick="sendCmd('FIRE', { seconds: 3 })" disabled>FIRE (3s)</button>
+      <button class="btn-cmd btn-send" onclick="sendCmd('FIRE', { seconds: 5 })" disabled>FIRE (5s)</button>
       <button class="btn-cmd btn-on" onclick="sendCmd('LASER_ON')" disabled>Laser On</button>
       <button class="btn-cmd btn-off" onclick="sendCmd('LASER_OFF')" disabled>Laser Off</button>
     </div>
@@ -407,6 +458,11 @@
       <button class="btn-cmd btn-disconnect" onclick="sendCmd('STOP')" style="width: 100%; padding: 1rem; font-size: 1.1rem; font-weight: 700;" disabled>
         STOP (Spacebar)
       </button>
+    </div>
+
+    <div class="auto-panel">
+      <button type="button" class="btn-connect" id="btnAuto" aria-describedby="autoAvailability" disabled>Auto</button>
+      <span id="autoAvailability">Automatic sequence unavailable in this dashboard.</span>
     </div>
 
     <!-- Custom JSON input -->
@@ -427,12 +483,35 @@
     </div>
   </div>
 
+  </main>
   <script>
     // ================================================================
     // MQTT connection and message handling
     // ================================================================
 
     let client = null;
+    let subscriptionsReady = false;
+    let pendingCheck = null;
+    let checkTimer = null;
+    const field = (id) => document.getElementById(id);
+
+    function finishCheck(message) {
+      clearTimeout(checkTimer);
+      pendingCheck = null;
+      field('checkResult').textContent = message;
+      field('btnCheck').disabled = !subscriptionsReady;
+    }
+
+    function checkDevice() {
+      if (!subscriptionsReady || !client?.connected || pendingCheck) return;
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      pendingCheck = JSON.stringify({cmd: 'STATUS', request_id: id});
+      field('btnCheck').disabled = true;
+      field('checkResult').textContent = 'Waiting for the ESP32…';
+      checkTimer = setTimeout(() => finishCheck('No matching reply within 10 seconds.'), 10000);
+      sendCmd('STATUS', {request_id: id});
+    }
+
 
     // ── ESP32 liveness watchdog ──────────────────────────────────────
     // The broker only publishes the Last Will after the ESP32 misses its
@@ -440,7 +519,7 @@
     // default settings).  That is far too slow to notice a dead device, so the
     // dashboard also times out on its own: if no message arrives from the
     // ESP32 within DEVICE_TIMEOUT_MS, we declare it offline.  Set this to a
-    // few times the ESP32's publish interval (main.py publishes every 5 s).
+    // few times the ESP32's publish interval (this firmware publishes every 2 s).
     const DEVICE_TIMEOUT_MS = 15000;
 
     let lastDeviceMsg = 0;      // timestamp of the last message from the ESP32
@@ -459,6 +538,8 @@
 
     // ── Connect ──
     function doConnect() {
+      if (client) return;
+      if (typeof mqtt === 'undefined') return logSys('MQTT could not load. Check your internet connection and reopen the dashboard.');
       const cfg = getConfig();
       if (!cfg.broker || !cfg.username || !cfg.password || !cfg.studentId) {
         return logSys('Please fill in all connection fields.');
@@ -479,26 +560,35 @@
         reconnectPeriod: 5000,
       });
 
+      const session = client;
+      field('btnConnect').disabled = true;
+      field('btnDisconnect').disabled = false;
+      for (const id of ['broker', 'port', 'username', 'password', 'studentId']) field(id).disabled = true;
       client.on('connect', () => {
+        if (client !== session) return;
         logSys('Connected to broker.');
         setStatus(true);
-        setControls(true);
+        setControls(false);
         startWatchdog();
 
         // Subscribe to sensor data and status topics
         const topicSensor = `enme441/${cfg.studentId}/sensor`;
         const topicStatus = `enme441/${cfg.studentId}/status`;
 
-        client.subscribe([topicSensor, topicStatus], (err) => {
-          if (err) {
-            logSys('Subscribe error: ' + err.message);
+        client.subscribe([topicSensor, topicStatus], (err, grants) => {
+          if (client !== session || !session.connected) return;
+          if (err || !grants || grants.length !== 2 || grants.some(g => g.qos >= 128)) {
+            logSys('Subscription failed. Check the MQTT topics and account permissions.');
           } else {
+            subscriptionsReady = true;
+            setControls(true);
             logSys(`Subscribed to ${topicSensor} and ${topicStatus}`);
           }
         });
       });
 
       client.on('message', (topic, message) => {
+        if (client !== session) return;
         const payload = message.toString();
         logMsg(topic, payload);
 
@@ -510,36 +600,34 @@
         if (topic.endsWith('/sensor')) {
           try {
             const data = JSON.parse(payload);
-            updateSensor('sensor_1', data.sensor_1);
-            updateSensor('sensor_2', data.sensor_2);
-            updateSensor('uptime', data.uptime);
-
-            // If the ESP32 sends additional fields, display them too
-            for (const [key, value] of Object.entries(data)) {
-              if (key !== 'sensor_1' && key !== 'sensor_2' && key !== 'uptime') {
-                updateSensor(key, value);
-              }
+            if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+            for (const key of ['az_angle', 'alt_angle', 'laser_on', 'move_in_progress', 'last_message_received']) {
+              if (Object.hasOwn(data, key)) updateSensor(key, data[key]);
+            }
+            if (pendingCheck && data.last_message_received === pendingCheck) {
+              finishCheck('Confirmed. The ESP32 received your request.');
             }
           } catch (e) {
-            // Not JSON — display raw value
-            updateSensor('sensor_1', payload);
+            logSys('Could not read this telemetry packet as JSON.');
           }
         }
 
         // Update device status.  An "offline" payload here is the Last Will,
         // published by the broker on the ESP32's behalf.
         if (topic.endsWith('/status')) {
-          updateSensor('status', payload);
           setDevice(!/offline/i.test(payload));
         }
       });
 
       client.on('error', (err) => {
+        if (client !== session) return;
+        setControls(false);
         logSys('Connection error: ' + err.message);
         setStatus(false);
       });
 
       client.on('close', () => {
+        if (client !== session) return;
         logSys('Connection closed.');
         setStatus(false);
         setControls(false);
@@ -547,7 +635,7 @@
       });
 
       client.on('reconnect', () => {
-        logSys('Attempting to reconnect...');
+        if (client === session) logSys('Attempting to reconnect...');
       });
     }
 
@@ -566,7 +654,7 @@
     // ── Send a predefined command ──
 // ── Send a predefined command (with optional parameters) ──
     function sendCmd(cmd, params = {}) {
-      if (!client) return;
+      if (!client?.connected) return;
       const cfg = getConfig();
       const topic = `enme441/${cfg.studentId}/commands`;
       const payload = JSON.stringify({ cmd: cmd, ...params });
@@ -604,8 +692,9 @@
       const text = document.getElementById('statusText');
       badge.className = online ? 'status online' : 'status offline';
       text.textContent = online ? 'Connected' : 'Disconnected';
-      document.getElementById('btnConnect').disabled = online;
-      document.getElementById('btnDisconnect').disabled = !online;
+      field('btnConnect').disabled = !!client;
+      field('btnDisconnect').disabled = !client;
+      for (const id of ['broker', 'port', 'username', 'password', 'studentId']) field(id).disabled = !!client;
     }
 
     // Broker status only reflects the browser's own link to the broker.
@@ -633,7 +722,6 @@
       watchdogTimer = setInterval(() => {
         if (deviceOnline && Date.now() - lastDeviceMsg > DEVICE_TIMEOUT_MS) {
           setDevice(false);
-          updateSensor('status', `no data for ${Math.round(DEVICE_TIMEOUT_MS / 1000)}s`);
         }
       }, 1000);
     }
@@ -644,34 +732,35 @@
       setDeviceUnknown();
     }
 
-function setControls(enabled) {
+    function setControls(enabled) {
+      if (!enabled) {
+        subscriptionsReady = false;
+        finishCheck(pendingCheck ? 'Connection interrupted.' : '');
+      }
       document.querySelectorAll('.btn-cmd').forEach((btn) => {
         btn.disabled = !enabled;
       });
     }
 
     function updateSensor(key, value) {
-      let el = document.getElementById(`val-${key}`);
-      if (!el) {
-        // Dynamically create a card for unknown sensor fields
-        const grid = document.getElementById('sensorGrid');
-        const card = document.createElement('div');
-        card.className = 'sensor-card';
-        card.innerHTML = `
-          <div class="sensor-label">${key}</div>
-          <div class="sensor-value" id="val-${key}">—</div>
-        `;
-        grid.appendChild(card);
-        el = document.getElementById(`val-${key}`);
+      const el = field('val-' + key);
+      if (!el) return;
+      let display = value;
+      if (key === 'az_angle' || key === 'alt_angle') {
+        display = Number.isFinite(value) ? Number(value.toFixed(2)) + '°' : '—';
+      } else if (key === 'laser_on') {
+        display = value === true ? 'On' : value === false ? 'Off' : '—';
+      } else if (key === 'move_in_progress') {
+        display = value === true ? 'Moving' : value === false ? 'Idle' : '—';
       }
-      el.textContent = value;
+      el.textContent = display === '' ? 'No messages yet' : display ?? '—';
       el.classList.remove('no-data');
     }
 
     function logMsg(topic, payload) {
       const log = document.getElementById('log');
       const ts = new Date().toLocaleTimeString();
-      log.innerHTML += `<div><span class="ts">${ts}</span>  <span class="topic">${topic}</span>  ${escapeHtml(payload)}</div>`;
+      log.innerHTML += `<div><span class="ts">${ts}</span>  <span class="topic">${escapeHtml(topic)}</span>  ${escapeHtml(payload)}</div>`;
       log.scrollTop = log.scrollHeight;
     }
 
@@ -688,7 +777,7 @@ function setControls(enabled) {
       return div.innerHTML;
     }
 
-// Allow Enter key in custom command input
+    // Allow Enter key in custom command input
     document.getElementById('customCmd').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !document.getElementById('btnSendCustom').disabled) {
         sendCustom();

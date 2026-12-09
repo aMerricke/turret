@@ -131,8 +131,7 @@ class Turret:
 
     async def auto(self, turret_id=MY_ID, url=URL_POSITIONS):
         """Get positions, aim at each globe in sequence, fire"""
-        AZ_SIGN = 1          # set to -1 if +az turns your gimbal clockwise
-        LASER_HEIGHT = 0.0   # cm, laser height above floor
+
         try:
             response = urequests.get(url)
             data = response.json()
@@ -140,7 +139,7 @@ class Turret:
         except Exception as e:
             print('Failed to get positions:', e)
             return
-        
+
         # Compute cartesian coordinates
         my_turret = data['turrets'][turret_id]
 
@@ -150,37 +149,35 @@ class Turret:
         x_turret = radius_turret * math.cos(theta_turret)
         y_turret = radius_turret * math.sin(theta_turret)
         z_turret = my_turret.get('z', 0.0) #get z else its 0
-        
+
         # Point turret toward circle's center
         heading = theta_turret + math.pi
-        
-        targets = [t for k, t in data['turrets'].items() if k != turret_id]
-        targets += data['globes']
-        
-        for tgt in targets:
-            radius_tgt = tgt['r']
-            theta_tgt = tgt['theta']
-            z_tgt = tgt['z']
-            
-            x_tgt = radius_tgt*math.cos(theta_tgt)
-            y_tgt = radius_tgt*math.sin(theta_tgt)
-            
+
+        globes = data['globes']
+        for globe in globes:
+            radius_globe = globe['r']
+            theta_globe = globe['theta']
+            z_globe = globe['z']
+
+            x_globe = radius_globe*math.cos(theta_globe)
+            y_globe = radius_globe*math.sin(theta_globe)
+
             # Relative positions of globes from our turret
-            dx = abs(x_tgt - x_turret) 
-            dy = abs(y_tgt - y_turret)
-            dz = abs(z_tgt - LASER_HEIGHT)
-            
+            dx = x_globe - x_turret 
+            dy = y_globe - y_turret
+            dz = z_globe - z_turret
+
             # Relative azimuth in degrees
             world_az = math.atan2(dy,dx)
             rel_az = (world_az - heading + math.pi) % (2 * math.pi) - math.pi
             az_deg = math.degrees(rel_az)
-            
+
             # Altitude in degrees
             horiz_dist = math.sqrt(dx**2 + dy**2)
             alt_deg = math.degrees(math.atan2(dz, horiz_dist))
-            
+
             # Move then fire
-            await self.goto(az=az_deg,alt=alt_deg)
+            await self.goto(az=az_deg, alt=alt_deg)
             await self.fire(seconds=5)
             await asyncio.sleep(1)
 

@@ -155,9 +155,12 @@ class Turret:
 
         enemy_turrets = data['turrets']
         for enemy_name, enemy_position in enemy_turrets.items():
+            if enemy_name == MY_ID:
+                continue
+
             radius_enemy_turret = enemy_position['r']
             theta_enemy_turret = enemy_position['theta']
-            z_enemy_turret = 0
+            z_enemy_turret = LASER_HEIGHT # assume they're about as tall as us
 
             x_enemy_turret = radius_enemy_turret * math.cos(theta_enemy_turret)
             y_enemy_turret = radius_enemy_turret * math.sin(theta_enemy_turret)

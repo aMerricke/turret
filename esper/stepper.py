@@ -27,7 +27,7 @@ class Stepper:
            0b0100, 0b1100, 0b1000, 0b1001]
 
     STEPS_PER_REV = 4096 # half steps
-    STEP_FREQ = 833 # Hz
+    STEP_FREQ = 833 // 2 # Hz
     INVERT = False
 
     # Class attributes, applies to entire class

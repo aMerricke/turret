@@ -30,7 +30,8 @@ import urequests
 URL_POSITIONS = 'https://mml.umd.edu/enme441/positions.json'
 MY_ID = 'microchips and guac'
              
-LASER_PIN = 4            # onboard LED, active LOW -- stands in for the laser
+LASER_PIN = 4			# power pin of laser
+LASER_HEIGHT = 6.15		# vertical position of laser in cm
 
 PUBLISH_MS = 2000       # time between publish events
 
@@ -147,7 +148,7 @@ class Turret:
 
         x_turret = radius_turret * math.cos(theta_turret)
         y_turret = radius_turret * math.sin(theta_turret)
-        z_turret = my_turret.get('z', 0.0) #get z else its 0
+        z_turret = LASER_HEIGHT
 
         # Point turret toward circle's center
         heading = theta_turret + math.pi

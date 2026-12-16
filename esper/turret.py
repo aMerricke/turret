@@ -63,7 +63,7 @@ class Turret:
     async def fire(self, seconds=5):
         """Laser on for exactly `seconds`, then off."""
         try:
-            for _ in range(seconds * 10):
+            for _ in range(seconds * 20):
                 if self.firing:
                     self.laser_off()
                 else:
@@ -153,9 +153,11 @@ class Turret:
         # Point turret toward circle's center
         heading = theta_turret + math.pi
 
+        targets = []    # List of (name, az, alt) for all turrets + globes
+
         enemy_turrets = data['turrets']
         for enemy_name, enemy_position in enemy_turrets.items():
-            if enemy_name == MY_ID:
+            if enemy_name == turret_id:
                 continue
 
             radius_enemy_turret = enemy_position['r']
@@ -165,7 +167,7 @@ class Turret:
             x_enemy_turret = radius_enemy_turret * math.cos(theta_enemy_turret)
             y_enemy_turret = radius_enemy_turret * math.sin(theta_enemy_turret)
 
-            # Relative positions of globes from our turret
+            # Relative positions of enemies from our turret
             dx = x_enemy_turret - x_turret 
             dy = y_enemy_turret - y_turret
             dz = z_enemy_turret - z_turret
@@ -178,46 +180,44 @@ class Turret:
             # Altitude in degrees
             horiz_dist = math.sqrt(dx**2 + dy**2)
             alt_deg = math.degrees(math.atan2(dz, horiz_dist))
+            targets.append((enemy_name, az_deg, alt_deg))
+            
+        if not skip_globes:
+            globes = data['globes']
+            print(globes)
+            for i, globe in enumerate(globes):
+                radius_globe = globe['r']
+                theta_globe = globe['theta']
+                z_globe = globe['z']
 
-            # Debug what we're shooting at.
-            print("Firing at enemy.")
-            print(f"Enemy name: {enemy_name}")
-            print(f"Enemy azimuth: {az_deg} degrees")
-            print(f"Enemy altitude: {alt_deg}")
+                x_globe = radius_globe * math.cos(theta_globe)
+                y_globe = radius_globe * math.sin(theta_globe)
 
-            # Move then fire
-            await self.goto(az=az_deg, alt=alt_deg)
-            await self.fire(seconds=5)
-            await asyncio.sleep(1)
+                # Relative positions of globes from our turret
+                dx = x_globe - x_turret 
+                dy = y_globe - y_turret
+                dz = z_globe - z_turret
 
-        if skip_globes:
-            return
+                # Relative azimuth in degrees
+                world_az = math.atan2(dy,dx)
+                rel_az = (world_az - heading + math.pi) % (2 * math.pi) - math.pi
+                az_deg = math.degrees(rel_az)
 
-        globes = data['globes']
-        for globe in globes:
-            radius_globe = globe['r']
-            theta_globe = globe['theta']
-            z_globe = ['z']
-
-            x_globe = radius_globe * math.cos(theta_globe)
-            y_globe = radius_globe * math.sin(theta_globe)
-
-            # Relative positions of globes from our turret
-            dx = x_globe - x_turret 
-            dy = y_globe - y_turret
-            dz = z_globe - z_turret
-
-            # Relative azimuth in degrees
-            world_az = math.atan2(dy,dx)
-            rel_az = (world_az - heading + math.pi) % (2 * math.pi) - math.pi
-            az_deg = math.degrees(rel_az)
-
-            # Altitude in degrees
-            horiz_dist = math.sqrt(dx**2 + dy**2)
-            alt_deg = math.degrees(math.atan2(dz, horiz_dist))
+                # Altitude in degrees
+                horiz_dist = math.sqrt(dx**2 + dy**2)
+                alt_deg = math.degrees(math.atan2(dz, horiz_dist))
+                
+                targets.append((f"globe {i}", az_deg, alt_deg))
+        
+            
+        targets.sort(reverse=True, key=lambda x: x[1])
+        print(targets)
+        
+        for target in targets:
+            print(f"TARGET NAME: {target[0]} | TARGET_AZ: {target[1]} degrees | TARGET_ALT: {target[2]} degrees")
 
             # Move then fire
-            await self.goto(az=az_deg, alt=alt_deg)
+            await self.goto(az=target[1], alt=target[2])
             await self.fire(seconds=5)
             await asyncio.sleep(1)
 
